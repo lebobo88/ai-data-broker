@@ -1,0 +1,73 @@
+{% extends "portal/base_portal.html" %}
+{% set active_page = 'home' %}
+{% block title %}Developer Portal{% endblock %}
+{% block portal_content %}
+<h1 class="page-title">Enterprise Data Broker</h1>
+
+<div class="two-col">
+  <div>
+    <div class="card">
+      <div class="card-title">What is the Data Broker?</div>
+      <p class="text-small" style="margin-bottom:.75rem">
+        The Enterprise Data Broker provides a single, governed integration surface over
+        Salesforce CRM, Genesys Contact Center, Jira, and Microsoft 365 data. It enforces:
+      </p>
+      <ul class="text-small" style="padding-left:1.25rem;display:flex;flex-direction:column;gap:.375rem">
+        <li><strong>Zero-Trust RBAC</strong> — every request requires a signed broker JWT with registered scopes.</li>
+        <li><strong>Server-side PII masking</strong> — consumers without <code>:pii</code> scope receive pattern-masked fields.</li>
+        <li><strong>GDPR controls</strong> — Art.17 erasure, Art.30 RoPA, WORM audit log.</li>
+        <li><strong>Rate limits &amp; quotas</strong> — per-consumer sliding-window rate limiting.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Authentication Flow</div>
+      <ol class="text-small" style="padding-left:1.25rem;display:flex;flex-direction:column;gap:.375rem">
+        <li>Register your app below to get a <strong>client_id</strong> and <strong>client_secret</strong>.</li>
+        <li>Call <code>POST /oauth/token</code> with <code>grant_type=client_credentials</code>.</li>
+        <li>Use the returned <code>access_token</code> as a <code>Bearer</code> token on API calls.</li>
+        <li>Tokens expire in 15 minutes; re-issue as needed.</li>
+      </ol>
+      <p class="text-small text-muted" style="margin-top:.75rem">
+        See <a href="/docs" target="_blank">API Documentation</a> for endpoint references.
+      </p>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title">Register an Application</div>
+      <form
+        hx-post="/portal/register"
+        hx-target="#register-result"
+        hx-swap="innerHTML"
+        hx-indicator="#reg-spinner"
+      >
+        <div class="form-group">
+          <label for="new_client_id">App / Client ID<span class="required">*</span></label>
+          <input type="text" id="new_client_id" name="new_client_id" required
+                 placeholder="my-app-client" minlength="4">
+          <p class="form-help">Alphanumeric, dashes and underscores allowed. Min 4 characters.</p>
+        </div>
+        <div class="form-group">
+          <label for="lawful_basis">Lawful Basis for Processing</label>
+          <input type="text" id="lawful_basis" name="lawful_basis"
+                 placeholder="Legitimate Interest (Art. 6(1)(f))">
+        </div>
+        <div class="form-group">
+          <label for="scope_level">Access Level<span class="required">*</span></label>
+          <select id="scope_level" name="scope_level">
+            <option value="read">Read — contacts &amp; interactions (no PII)</option>
+            <option value="read_pii">Read with PII — requires tier 2, DPA in place</option>
+            <option value="write">Read + Write — contact write-through to Salesforce</option>
+          </select>
+          <p class="form-help">PII access requires a signed DPA; an admin will review your request.</p>
+        </div>
+        <button type="submit" class="btn btn-primary">Register App</button>
+        <span id="reg-spinner" class="htmx-indicator"> registering…</span>
+      </form>
+    </div>
+    <div id="register-result"></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "value": "westeurope"
+    },
+    "environment": {
+      "value": "dev"
+    },
+    "prefix": {
+      "value": "broker"
+    },
+    "tenantId": {
+      "value": "<YOUR_AZURE_AD_TENANT_ID>"
+    },
+    "logRetentionDays": {
+      "value": 90
+    },
+    "pgAdminLogin": {
+      "value": "brokeradmin"
+    },
+    "pgAdminPassword": {
+      "reference": {
+        "keyVault": {
+          "id": "/subscriptions/<SUB_ID>/resourceGroups/bootstrap-rg/providers/Microsoft.KeyVault/vaults/bootstrap-kv"
+        },
+        "secretName": "pg-admin-password"
+      }
+    },
+    "apimPublisherEmail": {
+      "value": "platform-team@yourcompany.com"
+    },
+    "apimPublisherName": {
+      "value": "Enterprise Data Broker Platform Team"
+    },
+    "vnetAddressPrefix": {
+      "value": "10.100.0.0/16"
+    }
+  }
+}

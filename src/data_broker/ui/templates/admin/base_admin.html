@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="header" role="banner">
+  <a class="header-brand" href="/admin">
+    Enterprise Data Broker<span class="sep">|</span><span class="sub">Admin Console</span>
+  </a>
+  <div class="header-right">
+    {% if session %}
+    <span class="header-user">{{ session.client_id }}</span>
+    <a href="/admin/logout">Sign out</a>
+    {% endif %}
+    <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Admin navigation">
+  <a href="/admin" {% if active_page == 'dashboard' %}class="active"{% endif %}>Dashboard</a>
+  <a href="/admin/consumers" {% if active_page == 'consumers' %}class="active"{% endif %}>Consumers</a>
+  <a href="/admin/data" {% if active_page == 'data' %}class="active"{% endif %}>Data Browser</a>
+  <a href="/admin/governance" {% if active_page == 'governance' %}class="active"{% endif %}>Governance</a>
+  <a href="/admin/connections" {% if active_page == 'connections' %}class="active"{% endif %}>Connections</a>
+</nav>
+
+<main class="main" id="main-content">
+{% block admin_content %}{% endblock %}
+</main>
+{% endblock %}

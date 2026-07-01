@@ -1,0 +1,1 @@
+"""Connector secret provider abstraction."""

@@ -1,0 +1,104 @@
+{% extends "admin/base_admin.html" %}
+{% set active_page = 'governance' %}
+{% block title %}Governance{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">Governance</h1>
+
+<div class="two-col">
+
+  <!-- Left: Erase + RoPA -->
+  <div>
+    <div class="card">
+      <div class="card-title">GDPR Art.17 — Right to Erasure</div>
+      <p class="text-small text-muted" style="margin-bottom:1rem">
+        Tombstones all canonical records for the subject, destroys the vault key
+        (cryptographic erasure), and writes an immutable audit entry.
+      </p>
+      <form
+        hx-post="/admin/governance/erase"
+        hx-target="#erase-result"
+        hx-swap="innerHTML"
+        hx-confirm="Erase this subject? This cannot be undone."
+      >
+        <div class="form-group">
+          <label for="subject_id">Subject ID (broker contact ID)<span class="required">*</span></label>
+          <input type="text" id="subject_id" name="subject_id" required
+                 placeholder="db:contact:xxxxxxxx-…">
+          <p class="form-help">Accepts broker contact UUID or external record ID.</p>
+        </div>
+        <button type="submit" class="btn btn-danger">Erase Subject</button>
+      </form>
+      <div id="erase-result" style="margin-top:1rem"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Records of Processing (Art.30 RoPA)</div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Entity</th>
+              <th>Source</th>
+              <th>Field</th>
+              <th>PII Type</th>
+              <th>Tier</th>
+              <th>Retention</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in ropa_entries %}
+            <tr>
+              <td class="text-small monospace">{{ r.entity }}</td>
+              <td class="text-small">{{ r.source }}</td>
+              <td class="text-small monospace">{{ r.fieldPath }}</td>
+              <td class="text-small">{{ r.piiType }}</td>
+              <td><span class="badge badge-mock">{{ r.sensitivityTier }}</span></td>
+              <td class="text-small text-muted">{{ r.retention }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Audit log -->
+  <div>
+    <div class="card">
+      <div class="card-title">WORM Audit Log (most recent first)</div>
+      <p class="form-help" style="margin-bottom:.75rem">Append-only. No delete or update path exists.</p>
+      <div class="audit-scroll">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Decision</th>
+                <th>Entity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in audit_entries %}
+              <tr>
+                <td class="text-small monospace" style="white-space:nowrap">
+                  {{ e.ts.strftime('%Y-%m-%d %H:%M:%S') if e.ts else '—' }}
+                </td>
+                <td class="text-small monospace">{{ e.actor }}</td>
+                <td class="text-small">{{ e.action }}</td>
+                <td><span class="badge badge-{{ e.decision }}">{{ e.decision }}</span></td>
+                <td class="text-small text-muted">{{ e.entity or '—' }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-muted text-small" style="text-align:center;padding:1rem">No audit entries.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

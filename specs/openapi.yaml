@@ -1,0 +1,264 @@
+openapi: 3.1.0
+info:
+  title: Enterprise Data Broker API
+  version: 0.1.0
+  description: >
+    Single governed integration surface over Salesforce, Genesys Cloud, Jira, and M365.
+    Zero Trust, broker-owned RBAC, server-side per-consumer PII redaction, GDPR controls.
+    Prototype vertical slice: BrokerContact (Salesforce) + BrokerInteraction (Genesys).
+servers:
+  - url: http://localhost:8000
+    description: Local prototype
+tags:
+  - name: auth
+  - name: contacts
+  - name: interactions
+  - name: governance
+security:
+  - brokerJwt: []
+paths:
+  /oauth/token:
+    post:
+      tags: [auth]
+      summary: Issue a broker-scoped access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, client_id]
+              properties:
+                grant_type:
+                  type: string
+                  enum: [client_credentials]
+                client_id: { type: string }
+                client_assertion_type:
+                  type: string
+                  enum: ["urn:ietf:params:oauth:client-assertion-type:jwt-bearer"]
+                client_assertion: { type: string, description: RFC 7523 signed JWT assertion }
+                scope: { type: string, description: space-delimited requested scopes }
+      responses:
+        "200":
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer }
+                  scope: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/contacts:
+    get:
+      tags: [contacts]
+      summary: List canonical contacts (PII masked unless :pii scope)
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: source, in: query, schema: { type: string, enum: [salesforce, genesys, jira, m365] } }
+        - { name: email, in: query, schema: { type: string, format: email } }
+      responses:
+        "200":
+          description: Page of contacts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactPage" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [contacts]
+      summary: Create a contact (write-through live façade to Salesforce); requires :write scope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactWrite" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrokerContact" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/contacts/{id}:
+    get:
+      tags: [contacts]
+      summary: Get a contact by broker id
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: Contact
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrokerContact" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/contacts/{id}/interactions:
+    get:
+      tags: [interactions]
+      summary: Interactions for a contact (cross-source join on email)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: Page of interactions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InteractionPage" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/interactions:
+    get:
+      tags: [interactions]
+      summary: List canonical interactions
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Page of interactions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InteractionPage" }
+        "403": { $ref: "#/components/responses/Error" }
+  /pii/erase/{subjectId}:
+    post:
+      tags: [governance]
+      summary: GDPR Art.17 right-to-erasure for a data subject
+      parameters: [{ name: subjectId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: Erasure completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subjectId: { type: string }
+                  tombstoned: { type: integer }
+                  signalsEmitted: { type: integer }
+                  auditRef: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+  /governance/ropa:
+    get:
+      tags: [governance]
+      summary: Records of Processing (Art.30), generated from the registry
+      responses:
+        "200":
+          description: RoPA
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/RopaEntry" }
+  /governance/audit:
+    get:
+      tags: [governance]
+      summary: WORM audit log (admin scope only)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 100 } }
+      responses:
+        "200":
+          description: Audit entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AuditEntry" }
+        "403": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    brokerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+              detail: { type: string }
+  schemas:
+    Lineage:
+      type: object
+      properties:
+        connectorVersion: { type: string }
+        normalizationVersion: { type: string }
+        ingestedAt: { type: string, format: date-time }
+        sourceRecordId: { type: string }
+    BrokerContact:
+      type: object
+      required: [id, source, email]
+      properties:
+        id: { type: string, examples: ["db:contact:8a1f..."] }
+        source: { type: string, enum: [salesforce, genesys, jira, m365] }
+        externalIds: { type: object, additionalProperties: { type: string } }
+        schemaVersion: { type: integer, default: 1 }
+        name: { type: string, description: "PII T2 — masked unless :pii scope" }
+        email: { type: string, description: "PII T2 — masked unless :pii scope" }
+        phone: { type: string, description: "PII T2 — masked unless :pii scope" }
+        accountId: { type: string }
+        extensions: { type: object, additionalProperties: true }
+        piiTags: { type: object, additionalProperties: true }
+        lineage: { $ref: "#/components/schemas/Lineage" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ContactWrite:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        accountId: { type: string }
+        extensions: { type: object, additionalProperties: true }
+    ContactPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BrokerContact" } }
+        nextCursor: { type: [string, "null"] }
+    BrokerInteraction:
+      type: object
+      required: [id, source]
+      properties:
+        id: { type: string }
+        source: { type: string, enum: [genesys, m365] }
+        externalIds: { type: object, additionalProperties: { type: string } }
+        contactEmail: { type: string, description: "join key; PII T2" }
+        channel: { type: string, enum: [voice, chat, email, callback] }
+        direction: { type: string, enum: [inbound, outbound] }
+        startedAt: { type: string, format: date-time }
+        recordingUrl: { type: string, description: "PII T2 — masked unless :pii scope" }
+        extensions: { type: object, additionalProperties: true }
+        lineage: { $ref: "#/components/schemas/Lineage" }
+    InteractionPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BrokerInteraction" } }
+        nextCursor: { type: [string, "null"] }
+    RopaEntry:
+      type: object
+      properties:
+        entity: { type: string }
+        source: { type: string }
+        fieldPath: { type: string }
+        piiType: { type: string }
+        sensitivityTier: { type: string, enum: [T1, T2, T3, T4] }
+        lawfulBasis: { type: string }
+        retention: { type: string }
+    AuditEntry:
+      type: object
+      properties:
+        ts: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        decision: { type: string, enum: [allow, deny] }
+        entity: { type: string }
+        fields: { type: array, items: { type: string } }
+        reason: { type: string }

@@ -1,0 +1,52 @@
+{% extends "portal/base_portal.html" %}
+{% set active_page = 'try' %}
+{% block title %}API Playground{% endblock %}
+{% block portal_content %}
+<h1 class="page-title">API Playground</h1>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">Try the API</div>
+    <p class="text-small text-muted" style="margin-bottom:1rem">
+      Enter your credentials to get a token and call <code>GET /v1/contacts</code>.
+      The response is rendered server-side so you can see exactly what masking
+      your scope level produces.
+    </p>
+    <form
+      hx-post="/portal/try/run"
+      hx-target="#try-result"
+      hx-swap="innerHTML"
+      hx-indicator="#try-spinner"
+    >
+      <div class="form-group">
+        <label for="try_client_id">Client ID<span class="required">*</span></label>
+        <input type="text" id="try_client_id" name="try_client_id" required
+               placeholder="my-app-client">
+      </div>
+      <div class="form-group">
+        <label for="try_client_secret">Client Secret<span class="required">*</span></label>
+        <input type="password" id="try_client_secret" name="try_client_secret" required
+               placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary">
+        Get Token &amp; Call API
+      </button>
+      <span id="try-spinner" class="htmx-indicator"> running…</span>
+    </form>
+
+    <hr class="divider">
+    <p class="text-small text-muted">
+      <strong>Demo credentials</strong> (pre-seeded):<br>
+      <code>reader-client</code> / <code>reader-secret-1</code> — masked PII<br>
+      <code>pii-client</code> / <code>pii-secret-1</code> — plaintext PII
+    </p>
+  </div>
+
+  <div id="try-result">
+    <div class="card">
+      <div class="card-title">Result</div>
+      <p class="text-muted text-small">Enter credentials and click "Get Token &amp; Call API" to see results here.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

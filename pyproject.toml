@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "data-broker"
+version = "0.1.0"
+description = "Enterprise Data Broker — Candidate 2 (Security-First / Zero-Trust)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "sqlalchemy>=2.0.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "PyJWT[crypto]>=2.8.0",
+    "cryptography>=42.0.0",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27.0",
+    "jinja2>=3.1.0",
+    "itsdangerous>=2.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+]
+# Real SDK dependencies for live connector mode.
+# Base + dev install does NOT require these — mock mode works without them.
+# Install: pip install 'data-broker[live]'
+live = [
+    "simple-salesforce>=1.12.0",
+    "PureCloudPlatformClientV2>=218.0.0",
+    "atlassian-python-api>=3.41.0",
+    "msgraph-sdk>=1.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/data_broker"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true
+exclude = ["tests/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

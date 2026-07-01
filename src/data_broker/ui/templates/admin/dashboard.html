@@ -1,0 +1,61 @@
+{% extends "admin/base_admin.html" %}
+{% set active_page = 'dashboard' %}
+{% block title %}Dashboard{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">Dashboard</h1>
+
+<div class="tiles">
+  <div class="tile">
+    <div class="tile-value">{{ counts.contacts }}</div>
+    <div class="tile-label">Active Contacts</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value">{{ counts.interactions }}</div>
+    <div class="tile-label">Interactions</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value">{{ counts.consumers }}</div>
+    <div class="tile-label">Registered Consumers</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value">{{ counts.audit_entries }}</div>
+    <div class="tile-label">Audit Entries</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Connector Status</div>
+  <div class="connectors">
+    {% for source, mode in connectors.items() %}
+    <div class="connector">
+      <div class="connector-name">{{ source }}</div>
+      <span class="badge badge-{{ mode }}">{{ mode }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">Quick Links</div>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem">
+      <li><a href="/admin/consumers">Manage consumer apps &rarr;</a></li>
+      <li><a href="/admin/data">Browse data with masking preview &rarr;</a></li>
+      <li><a href="/admin/governance">View audit log &amp; RoPA &rarr;</a></li>
+      <li><a href="/portal" target="_blank">Developer portal &rarr;</a></li>
+      <li><a href="/docs" target="_blank">API documentation &rarr;</a></li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-title">About This Console</div>
+    <p class="text-small text-muted">
+      The Admin Console lets operators monitor the broker, manage registered consumer applications,
+      preview per-consumer PII masking, and exercise GDPR Art.17 erasure rights.
+      All actions are written to the WORM audit log.
+    </p>
+    <p class="text-small text-muted" style="margin-top:.75rem">
+      Session: signed httpOnly cookie &bull; Scope required: <code>broker:admin:manage</code>
+    </p>
+  </div>
+</div>
+{% endblock %}

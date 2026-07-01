@@ -1,0 +1,44 @@
+{% extends "admin/base_admin.html" %}
+{% set active_page = 'data' %}
+{% block title %}Data Browser{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">Data Browser</h1>
+
+<div class="alert alert-info">
+  Select a registered consumer to preview how that consumer's scope set and assurance tier affect
+  PII masking. Masking is applied server-side via the same vault path used by the live API.
+</div>
+
+<div class="card">
+  <div class="card-title">Scope Preview — Contacts</div>
+
+  <div class="inline-form" style="margin-bottom:1rem">
+    <div class="form-group">
+      <label for="consumer_select">Preview as consumer</label>
+      <select id="consumer_select"
+        hx-get="/admin/data/contacts"
+        hx-target="#contacts-table"
+        hx-swap="innerHTML"
+        hx-trigger="change"
+        name="consumer_id"
+      >
+        <option value="">— No consumer (default masked) —</option>
+        {% for c in consumers %}
+        <option value="{{ c.client_id }}">{{ c.client_id }} (tier {{ c.assurance_tier }}, {{ c.granted_scopes }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-secondary btn-sm"
+      hx-get="/admin/data/contacts"
+      hx-target="#contacts-table"
+      hx-swap="innerHTML"
+      hx-include="#consumer_select"
+      style="margin-bottom:1rem"
+    >Refresh</button>
+  </div>
+
+  <div id="contacts-table">
+    <div class="preview-banner">Select a consumer above to load the preview.</div>
+  </div>
+</div>
+{% endblock %}

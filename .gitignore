@@ -1,0 +1,25 @@
+# ── Secrets (NEVER commit) ────────────────────────────────────────────────
+.secrets/
+.env
+*.pem
+*.key
+
+# ── Python ────────────────────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# ── Local databases ───────────────────────────────────────────────────────
+*.db
+*.db-shm
+*.db-wal
+
+# ── Runtime / harness artifacts ───────────────────────────────────────────
+.hydra/
+.harness/
+*.pid
+*.log

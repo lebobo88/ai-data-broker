@@ -1,0 +1,127 @@
+{% extends "admin/base_admin.html" %}
+{% set active_page = 'connections' %}
+{% block title %}Connections{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">Source Connections</h1>
+
+<div class="alert alert-info">
+  Configure real tenant connections here. Non-secret fields (URLs, client IDs) are stored in the
+  database. Secrets (private keys, client secrets, API tokens) are Fernet-encrypted at rest and
+  never echoed back. Switch to <strong>live</strong> mode only after a successful test.
+</div>
+
+{% for conn in connections %}
+<div class="card" style="margin-bottom:1.5rem">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
+    <div>
+      <span class="card-title" style="margin:0">{{ conn.label }}</span>
+      <span class="text-small text-muted" style="margin-left:.5rem">{{ conn.auth_type }}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+      <span class="badge badge-{{ conn.mode }}">{{ conn.mode }}</span>
+      {% if conn.last_test_status == 'ok' %}
+        <span class="badge badge-allow text-small">last test: OK</span>
+      {% elif conn.last_test_status == 'fail' %}
+        <span class="badge badge-deny text-small">last test: FAIL</span>
+      {% else %}
+        <span class="text-small text-muted">not tested</span>
+      {% endif %}
+      {% if conn.last_test_at %}
+        <span class="text-small text-muted">{{ conn.last_test_at.strftime('%Y-%m-%d %H:%M') }} UTC</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-top:1rem">
+    <!-- Config + secret form -->
+    <div>
+      <div class="section-title" style="margin-bottom:.5rem">Connection Settings</div>
+      <form
+        hx-post="/admin/connections/{{ conn.source }}/save"
+        hx-target="#save-result-{{ conn.source }}"
+        hx-swap="innerHTML"
+        hx-indicator="#save-loading-{{ conn.source }}"
+      >
+        {% for (field_name, label, input_type, placeholder) in conn.config_fields %}
+        <div class="form-group">
+          <label for="{{ conn.source }}-{{ field_name }}">{{ label }}</label>
+          {% if input_type == 'textarea' %}
+          <textarea id="{{ conn.source }}-{{ field_name }}" name="{{ field_name }}"
+                    rows="3" placeholder="{{ placeholder }}"
+                    style="font-family:monospace;font-size:.8rem">{{ conn.config.get(field_name, '') }}</textarea>
+          {% else %}
+          <input type="{{ input_type }}" id="{{ conn.source }}-{{ field_name }}"
+                 name="{{ field_name }}" value="{{ conn.config.get(field_name, '') }}"
+                 placeholder="{{ placeholder }}">
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {% for (suffix, label, input_type) in conn.secret_fields %}
+        <div class="form-group">
+          <label for="{{ conn.source }}-secret-{{ suffix }}">
+            {{ label }}
+            {% if conn.secret_set.get(suffix) %}
+              <span class="badge badge-allow text-small" style="margin-left:.5rem">&#8226;&#8226;&#8226;&#8226; set</span>
+            {% else %}
+              <span class="badge badge-deny text-small" style="margin-left:.5rem">not set</span>
+            {% endif %}
+          </label>
+          {% if input_type == 'textarea' %}
+          <textarea id="{{ conn.source }}-secret-{{ suffix }}" name="{{ suffix }}"
+                    rows="5" placeholder="Paste new value to update (leave blank to keep existing)"
+                    style="font-family:monospace;font-size:.8rem"></textarea>
+          {% else %}
+          <input type="{{ input_type }}" id="{{ conn.source }}-secret-{{ suffix }}"
+                 name="{{ suffix }}"
+                 placeholder="Enter new value to update (leave blank to keep existing)"
+                 autocomplete="new-password">
+          {% endif %}
+          <p class="form-help">Write-only. Leave blank to keep the stored value.</p>
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary btn-sm">Save Configuration</button>
+        <span id="save-loading-{{ conn.source }}" class="htmx-indicator"> saving…</span>
+      </form>
+      <div id="save-result-{{ conn.source }}" style="margin-top:.75rem"></div>
+    </div>
+
+    <!-- Test + mode toggle -->
+    <div>
+      <div class="section-title" style="margin-bottom:.5rem">Connection Test</div>
+      <p class="text-small text-muted" style="margin-bottom:.75rem">
+        Performs a minimal real auth call against the saved credentials.
+        Save configuration first, then test.
+      </p>
+      <button class="btn btn-secondary btn-sm"
+        hx-post="/admin/connections/{{ conn.source }}/test"
+        hx-target="#test-result-{{ conn.source }}"
+        hx-swap="innerHTML"
+        hx-indicator="#test-loading-{{ conn.source }}"
+      >Test Connection</button>
+      <span id="test-loading-{{ conn.source }}" class="htmx-indicator"> testing…</span>
+      <div id="test-result-{{ conn.source }}" style="margin-top:.75rem"></div>
+
+      <div class="section-title" style="margin-top:1.25rem;margin-bottom:.5rem">Mode Toggle</div>
+      <p class="text-small text-muted" style="margin-bottom:.75rem">
+        Switching to <strong>live</strong> requires a passing test.
+        Switching back to <strong>mock</strong> is always allowed.
+      </p>
+      <div id="mode-result-{{ conn.source }}">
+        {% set toggle_mode = 'mock' if conn.mode == 'live' else 'live' %}
+        {% set toggle_label = 'Switch to mock' if conn.mode == 'live' else 'Switch to live' %}
+        <form
+          hx-post="/admin/connections/{{ conn.source }}/mode"
+          hx-target="#mode-result-{{ conn.source }}"
+          hx-swap="innerHTML"
+        >
+          <input type="hidden" name="mode" value="{{ toggle_mode }}">
+          <button type="submit" class="btn btn-secondary btn-sm">{{ toggle_label }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
